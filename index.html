@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Coding Adventure</title>
+    <style>
+        :root {
+            --primary-color: #00ff41;
+            --secondary-color: #0abdc6;
+            --bg-color: #0a0a0a;
+            --text-color: #00ff41;
+            --accent-color: #ff00ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            z-index: 1000;
+        }
+
+        .console-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px solid var(--primary-color);
+            background: rgba(0, 255, 65, 0.05);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            text-shadow: 0 0 10px var(--primary-color);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px var(--primary-color), 0 0 10px var(--primary-color); }
+            to { text-shadow: 0 0 10px var(--primary-color), 0 0 20px var(--primary-color), 0 0 30px var(--primary-color); }
+        }
+
+        .console {
+            background: rgba(0, 20, 0, 0.9);
+            border: 2px solid var(--primary-color);
+            border-radius: 5px;
+            padding: 20px;
+            min-height: 400px;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3), inset 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .console-output {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.6;
+        }
+
+        .console-output .line {
+            margin-bottom: 5px;
+        }
+
+        .prompt-line {
+            color: var(--secondary-color);
+        }
+
+        .ai-response {
+            color: var(--accent-color);
+        }
+
+        .success {
+            color: #00ff00;
+        }
+
+        .info {
+            color: #ffff00;
+        }
+
+        .input-area {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .input-area span {
+            color: var(--secondary-color);
+            margin-right: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            caret-color: var(--primary-color);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1.2em;
+            background-color: var(--primary-color);
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Settings Panel */
+        .settings-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-color);
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .settings-btn:hover {
+            background: var(--primary-color);
+            color: var(--bg-color);
+        }
+
+        .settings-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 350px;
+            height: 100vh;
+            background: rgba(10, 10, 10, 0.98);
+            border-left: 2px solid var(--primary-color);
+            padding: 20px;
+            transition: right 0.3s ease;
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-panel h2 {
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--secondary-color);
+        }
+
+        .setting-group input[type="color"],
+        .setting-group input[type="range"],
+        .setting-group select {
+            width: 100%;
+            padding: 8px;
+            background: var(--bg-color);
+            border: 1px solid var(--primary-color);
+            color: var(--text-color);
+            font-family: inherit;
+        }
+
+        .setting-group input[type="color"] {
+            height: 40px;
+            cursor: pointer;
+        }
+
+        .close-settings {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .restart-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary-color);
+            color: var(--bg-color);
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1rem;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: var(--secondary-color);
+        }
+
+        /* Fireworks Canvas */
+        #fireworks-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Celebration Mode */
+        .celebration-mode {
+            animation: rainbow-bg 3s linear infinite;
+        }
+
+        @keyframes rainbow-bg {
+            0% { background-color: rgba(255, 0, 0, 0.1); }
+            16% { background-color: rgba(255, 165, 0, 0.1); }
+            33% { background-color: rgba(255, 255, 0, 0.1); }
+            50% { background-color: rgba(0, 255, 0, 0.1); }
+            66% { background-color: rgba(0, 0, 255, 0.1); }
+            83% { background-color: rgba(128, 0, 128, 0.1); }
+            100% { background-color: rgba(255, 0, 0, 0.1); }
+        }
+
+        /* ASCII Art Styling */
+        .ascii-art {
+            color: var(--accent-color);
+            text-shadow: 0 0 5px var(--accent-color);
+            font-size: 0.8rem;
+            line-height: 1.2;
+        }
+
+        /* Resources Section */
+        .resources {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px dashed var(--secondary-color);
+        }
+
+        .resources h3 {
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+        }
+
+        .resources a {
+            color: var(--accent-color);
+            text-decoration: none;
+            display: block;
+            margin: 10px 0;
+            transition: all 0.3s;
+        }
+
+        .resources a:hover {
+            color: var(--primary-color);
+            text-shadow: 0 0 10px var(--primary-color);
+        }
+
+        /* Typing animation for code simulation */
+        .typing-code {
+            overflow: hidden;
+            border-right: 2px solid var(--primary-color);
+            animation: typing 3s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: var(--bg-color);
+            border: 1px solid var(--primary-color);
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.5s ease;
+        }
+
+        /* Multiple choice buttons */
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .choice-btn {
+            background: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 12px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1rem;
+            text-align: left;
+            transition: all 0.3s;
+        }
+
+        .choice-btn:hover {
+            background: var(--primary-color);
+            color: var(--bg-color);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 150;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <canvas id="fireworks-canvas"></canvas>
+
+    <button class="settings-btn" id="settings-btn" disabled>[ SETTINGS ]</button>
+
+    <div class="overlay" id="overlay"></div>
+
+    <div class="settings-panel" id="settings-panel">
+        <button class="close-settings" id="close-settings">&times;</button>
+        <h2>// SETTINGS</h2>
+
+        <div class="setting-group">
+            <label>Primary Color (Text)</label>
+            <input type="color" id="color-primary" value="#00ff41">
+        </div>
+
+        <div class="setting-group">
+            <label>Secondary Color (Prompts)</label>
+            <input type="color" id="color-secondary" value="#0abdc6">
+        </div>
+
+        <div class="setting-group">
+            <label>Accent Color (Highlights)</label>
+            <input type="color" id="color-accent" value="#ff00ff">
+        </div>
+
+        <div class="setting-group">
+            <label>Background Color</label>
+            <input type="color" id="color-bg" value="#0a0a0a">
+        </div>
+
+        <div class="setting-group">
+            <label>Typing Speed</label>
+            <input type="range" id="typing-speed" min="10" max="100" value="40">
+        </div>
+
+        <div class="setting-group">
+            <label>Scanlines Effect</label>
+            <select id="scanlines-toggle">
+                <option value="on">On</option>
+                <option value="off">Off</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label>Fireworks Intensity</label>
+            <input type="range" id="fireworks-intensity" min="1" max="10" value="5">
+        </div>
+
+        <button class="restart-btn" id="restart-btn">[ RESTART ADVENTURE ]</button>
+    </div>
+
+    <div class="console-container">
+        <div class="header">
+            <h1>&#9617;&#9618;&#9619; AI CODING ADVENTURE &#9619;&#9618;&#9617;</h1>
+            <p>A Terminal Experience</p>
+        </div>
+
+        <div class="console" id="console">
+            <div class="console-output" id="output"></div>
+            <div class="input-area" id="input-area">
+                <span>&gt;</span>
+                <input type="text" id="user-input" autofocus autocomplete="off">
+            </div>
+            <div class="choice-buttons hidden" id="choice-buttons"></div>
+        </div>
+
+        <div class="resources hidden" id="resources">
+            <h3>// CONTINUE YOUR JOURNEY</h3>
+            <a href="https://www.anthropic.com/claude" target="_blank">&gt; Meet Claude - Your AI Coding Companion</a>
+            <a href="https://docs.anthropic.com/en/docs/welcome" target="_blank">&gt; Anthropic Documentation - Get Started</a>
+            <a href="https://github.com/anthropics/anthropic-cookbook" target="_blank">&gt; Anthropic Cookbook - Real Examples</a>
+            <a href="https://www.cursor.com/" target="_blank">&gt; Cursor - AI-First Code Editor</a>
+            <a href="https://github.com/features/copilot" target="_blank">&gt; GitHub Copilot - AI Pair Programmer</a>
+            <a href="https://www.youtube.com/results?search_query=ai+coding+tutorial+2024" target="_blank">&gt; AI Coding Tutorials on YouTube</a>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        const state = {
+            phase: 0,
+            playerName: '',
+            playerInterest: '',
+            completedGame: localStorage.getItem('gameCompleted') === 'true',
+            typingSpeed: 40,
+            fireworksIntensity: 5
+        };
+
+        // DOM Elements
+        const output = document.getElementById('output');
+        const userInput = document.getElementById('user-input');
+        const inputArea = document.getElementById('input-area');
+        const choiceButtons = document.getElementById('choice-buttons');
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsPanel = document.getElementById('settings-panel');
+        const closeSettings = document.getElementById('close-settings');
+        const overlay = document.getElementById('overlay');
+        const resources = document.getElementById('resources');
+        const canvas = document.getElementById('fireworks-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Enable settings if game was completed before
+        if (state.completedGame) {
+            settingsBtn.disabled = false;
+        }
+
+        // Fireworks
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let fireworks = [];
+        let particles = [];
+        let fireworksActive = false;
+
+        class Firework {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.targetY = Math.random() * canvas.height * 0.5;
+                this.speed = 3 + Math.random() * 2;
+                this.hue = Math.random() * 360;
+                this.exploded = false;
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.y -= this.speed;
+                    if (this.y <= this.targetY) {
+                        this.explode();
+                    }
+                }
+            }
+
+            explode() {
+                this.exploded = true;
+                const particleCount = 30 + Math.floor(Math.random() * 30 * (state.fireworksIntensity / 5));
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle(this.x, this.y, this.hue));
+                }
+            }
+
+            draw() {
+                if (!this.exploded) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsl(${this.hue}, 100%, 50%)`;
+                    ctx.fill();
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, hue) {
+                this.x = x;
+                this.y = y;
+                this.hue = hue + Math.random() * 30 - 15;
+                this.alpha = 1;
+                this.velocity = {
+                    x: (Math.random() - 0.5) * 8,
+                    y: (Math.random() - 0.5) * 8
+                };
+                this.gravity = 0.05;
+                this.friction = 0.98;
+            }
+
+            update() {
+                this.velocity.x *= this.friction;
+                this.velocity.y *= this.friction;
+                this.velocity.y += this.gravity;
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.alpha -= 0.015;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = `hsl(${this.hue}, 100%, 60%)`;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function animateFireworks() {
+            if (!fireworksActive) return;
+
+            ctx.fillStyle = 'rgba(10, 10, 10, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Spawn new fireworks
+            if (Math.random() < 0.05 * (state.fireworksIntensity / 5)) {
+                fireworks.push(new Firework());
+            }
+
+            // Update and draw fireworks
+            fireworks = fireworks.filter(fw => !fw.exploded);
+            fireworks.forEach(fw => {
+                fw.update();
+                fw.draw();
+            });
+
+            // Update and draw particles
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animateFireworks);
+        }
+
+        // Typing effect
+        async function typeText(text, className = '', delay = state.typingSpeed) {
+            const line = document.createElement('div');
+            line.className = 'line ' + className;
+            output.appendChild(line);
+
+            for (let char of text) {
+                line.textContent += char;
+                output.scrollTop = output.scrollHeight;
+                await sleep(delay);
+            }
+
+            return line;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function addLine(text, className = '') {
+            const line = document.createElement('div');
+            line.className = 'line ' + className;
+            line.textContent = text;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function showChoices(choices, callback) {
+            inputArea.classList.add('hidden');
+            choiceButtons.classList.remove('hidden');
+            choiceButtons.innerHTML = '';
+
+            choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = `[${index + 1}] ${choice}`;
+                btn.onclick = () => {
+                    choiceButtons.classList.add('hidden');
+                    inputArea.classList.remove('hidden');
+                    addLine(`> ${choice}`, 'prompt-line');
+                    callback(index, choice);
+                };
+                choiceButtons.appendChild(btn);
+            });
+        }
+
+        async function showProgressBar(label, duration = 3000) {
+            const container = document.createElement('div');
+            container.innerHTML = `
+                <div style="margin: 10px 0;">${label}</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 0%"></div>
+                </div>
+            `;
+            output.appendChild(container);
+
+            const fill = container.querySelector('.progress-fill');
+            const steps = 20;
+            const stepDuration = duration / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                fill.style.width = `${(i / steps) * 100}%`;
+                await sleep(stepDuration);
+            }
+
+            output.scrollTop = output.scrollHeight;
+        }
+
+        // ASCII Art
+        const fireworksAscii = `
+    *   .  *       *    .        *    .   *   ..  *
+  .    *    boom!   .  *  .  *     *   sparkle!  .
+    .   \\  |  /  .    . \\|/    *   . \\  |  / .  *
+  *   -- -*- --  *    --*--  .   *  -- -*- --    .
+    .   /  |  \\   *  . /|\\  .     .  /  |  \\  *
+  .   *   .    *    .  *   .   *    .  *    . *   .
+        `;
+
+        const trophyAscii = `
+       ___________
+      '._==_==_=_.'
+      .-\\:      /-.
+     | (|:.     |) |
+      '-|:.     |-'
+        \\::.    /
+         '::. .'
+           ) (
+         _.' '._
+        '-------'
+        `;
+
+        const rocketAscii = `
+        ^
+       /|\\
+      / | \\
+     /  |  \\
+    |   |   |
+    |  AI   |
+    | CODER |
+    |_______|
+      /| |\\
+     / | | \\
+    *  * *  *
+        `;
+
+        // Game Phases
+        async function startGame() {
+            await typeText('='.repeat(50));
+            await typeText('   INITIALIZING AI CODING SIMULATION...', 'info');
+            await typeText('='.repeat(50));
+            await sleep(500);
+            await typeText('');
+            await typeText('Welcome to the AI Coding Adventure!', 'success');
+            await typeText('');
+            await typeText('This interactive experience will give you a taste');
+            await typeText('of what AI-assisted coding feels like.');
+            await typeText('');
+            await typeText('[ PHASE 1: INITIALIZATION ]', 'ai-response');
+            await typeText('');
+            await typeText('Before we begin, I need to know who I\'m working with.');
+            await typeText('');
+            await typeText('What is your name, brave coder?', 'prompt-line');
+
+            state.phase = 1;
+            userInput.focus();
+        }
+
+        async function phase1_getName(name) {
+            state.playerName = name;
+            await typeText('');
+            await typeText(`Excellent! Welcome, ${name}!`, 'success');
+            await typeText('');
+            await typeText('Now, tell me about your coding interests.');
+            await typeText('What area fascinates you most?', 'prompt-line');
+            await sleep(300);
+
+            showChoices([
+                'Binary analysis & reverse engineering',
+                'Web development & APIs',
+                'Game development',
+                'Data science & machine learning',
+                'Systems programming & low-level stuff'
+            ], async (index, choice) => {
+                state.playerInterest = choice;
+                await phase2_start();
+            });
+        }
+
+        async function phase2_start() {
+            await typeText('');
+            await typeText(`Ah, ${state.playerInterest}! Excellent choice.`, 'success');
+            await typeText('');
+            await typeText('[ PHASE 2: AI CODING SIMULATION ]', 'ai-response');
+            await typeText('');
+            await typeText('Let\'s simulate what it\'s like to work with an AI coding assistant.');
+            await typeText(`Imagine you\'re working on a ${state.playerInterest.toLowerCase()} project...`);
+            await typeText('');
+            await sleep(500);
+
+            await typeText('='.repeat(50), 'info');
+            await typeText(' AI ASSISTANT CONNECTED ', 'ai-response');
+            await typeText('='.repeat(50), 'info');
+            await typeText('');
+
+            await showProgressBar('Loading context...', 1500);
+            await typeText('');
+
+            // Simulated AI coding interaction
+            await typeText(`AI: Hello ${state.playerName}! I see you're interested in`, 'ai-response');
+            await typeText(`    ${state.playerInterest}.`, 'ai-response');
+            await typeText('');
+            await typeText('AI: What would you like to build today?', 'ai-response');
+            await sleep(500);
+
+            showChoices([
+                'A memory address scanner tool',
+                'A hex dump analyzer',
+                'A simple debugger utility',
+                'Surprise me with something cool!'
+            ], async (index, choice) => {
+                await phase2_coding(index, choice);
+            });
+        }
+
+        async function phase2_coding(projectIndex, projectChoice) {
+            await typeText('');
+            await typeText(`AI: Great choice! Let me help you build that.`, 'ai-response');
+            await typeText('');
+
+            await showProgressBar('Analyzing requirements...', 1000);
+
+            await typeText('');
+            await typeText('AI: I\'m generating the code structure now...', 'ai-response');
+            await typeText('');
+
+            // Simulated code generation based on choice
+            const codeExamples = [
+                // Memory scanner
+                `def scan_memory(start_addr, end_addr, pattern):
+    """Scan memory range for a specific byte pattern"""
+    matches = []
+    current = start_addr
+    while current < end_addr:
+        if memory_read(current, len(pattern)) == pattern:
+            matches.append(hex(current))
+        current += 1
+    return matches`,
+                // Hex dump
+                `def hex_dump(data, offset=0):
+    """Create a formatted hex dump of binary data"""
+    lines = []
+    for i in range(0, len(data), 16):
+        hex_part = ' '.join(f'{b:02x}' for b in data[i:i+16])
+        ascii_part = ''.join(chr(b) if 32<=b<127 else '.' for b in data[i:i+16])
+        lines.append(f'{offset+i:08x}  {hex_part:<48}  |{ascii_part}|')
+    return '\\n'.join(lines)`,
+                // Debugger
+                `class SimpleDebugger:
+    def __init__(self, target_pid):
+        self.pid = target_pid
+        self.breakpoints = {}
+
+    def set_breakpoint(self, address):
+        """Set a breakpoint at the specified address"""
+        original_byte = self.read_byte(address)
+        self.breakpoints[address] = original_byte
+        self.write_byte(address, 0xCC)  # INT3
+        print(f"[*] Breakpoint set at {hex(address)}")`,
+                // Surprise
+                `#!/usr/bin/env python3
+# AI-Generated: Binary Pattern Analyzer
+import struct
+
+class PatternAnalyzer:
+    """Analyze binary files for interesting patterns"""
+
+    MAGIC_BYTES = {
+        b'\\x7fELF': 'ELF Executable',
+        b'MZ': 'DOS/Windows Executable',
+        b'\\x89PNG': 'PNG Image',
+    }
+
+    def identify(self, data):
+        for magic, file_type in self.MAGIC_BYTES.items():
+            if data.startswith(magic):
+                return f"Identified: {file_type}"
+        return "Unknown format"`
+            ];
+
+            const code = codeExamples[projectIndex];
+
+            // Type out code with syntax-like coloring
+            await typeText('```python', 'info');
+            for (let line of code.split('\n')) {
+                await typeText(line, 'success');
+                await sleep(80);
+            }
+            await typeText('```', 'info');
+
+            await typeText('');
+            await typeText('AI: There\'s your starting point! Let me explain...', 'ai-response');
+            await sleep(500);
+
+            await typeText('');
+            await typeText('AI: This code demonstrates the core concept. In real', 'ai-response');
+            await typeText('    AI coding, I would:', 'ai-response');
+            await typeText('');
+            await typeText('    - Answer your follow-up questions instantly', 'info');
+            await typeText('    - Debug issues by analyzing error messages', 'info');
+            await typeText('    - Suggest improvements and optimizations', 'info');
+            await typeText('    - Help you understand complex algorithms', 'info');
+            await typeText('    - Write tests and documentation', 'info');
+            await typeText('');
+
+            await sleep(800);
+
+            await typeText('AI: What would you like to do next?', 'ai-response');
+            await typeText('');
+
+            showChoices([
+                'Add error handling to this code',
+                'Explain how this works in detail',
+                'Show me how to test this',
+                'This is awesome! Let\'s wrap up!'
+            ], async (index, choice) => {
+                if (index === 3) {
+                    await phase3_celebration();
+                } else {
+                    await phase2_followup(index);
+                }
+            });
+        }
+
+        async function phase2_followup(choice) {
+            await typeText('');
+
+            const followups = [
+                // Error handling
+                `AI: Let me add robust error handling...
+
+def scan_memory_safe(start_addr, end_addr, pattern):
+    try:
+        if start_addr >= end_addr:
+            raise ValueError("Invalid address range")
+        if not pattern:
+            raise ValueError("Pattern cannot be empty")
+        return scan_memory(start_addr, end_addr, pattern)
+    except MemoryError:
+        print("[!] Access violation - permission denied")
+    except Exception as e:
+        print(f"[!] Error: {e}")`,
+                // Explanation
+                `AI: Let me break this down step by step...
+
+1. We start at the beginning address
+2. Read bytes equal to pattern length
+3. Compare against our target pattern
+4. If match found, store the address
+5. Move to next byte position
+6. Repeat until we reach end address
+
+This is similar to how tools like Cheat Engine
+or radare2 perform memory searches!`,
+                // Testing
+                `AI: Here's a test suite to verify our code...
+
+import unittest
+
+class TestMemoryScanner(unittest.TestCase):
+    def test_finds_pattern(self):
+        # Simulated memory with known pattern
+        result = scan_memory(0x1000, 0x2000, b'\\x90\\x90')
+        self.assertIn('0x1500', result)
+
+    def test_empty_on_no_match(self):
+        result = scan_memory(0x1000, 0x1010, b'\\xff\\xff')
+        self.assertEqual(len(result), 0)
+
+# Run with: python -m pytest test_scanner.py`
+            ];
+
+            for (let line of followups[choice].split('\n')) {
+                await typeText(line, line.startsWith('AI:') ? 'ai-response' : 'success');
+                await sleep(50);
+            }
+
+            await typeText('');
+            await sleep(500);
+
+            await typeText('AI: See how quickly we can iterate? Ready to finish?', 'ai-response');
+            await typeText('');
+
+            showChoices([
+                'Yes, this was incredible!',
+                'Show me one more thing first'
+            ], async (index) => {
+                if (index === 0) {
+                    await phase3_celebration();
+                } else {
+                    await typeText('');
+                    await typeText('AI: Here\'s a pro tip for your journey...', 'ai-response');
+                    await typeText('');
+                    await typeText('The key to AI coding is asking good questions.', 'info');
+                    await typeText('Be specific about what you want, provide context,', 'info');
+                    await typeText('and don\'t be afraid to ask for explanations!', 'info');
+                    await typeText('');
+                    await typeText('AI: Now let\'s celebrate your first AI coding session!', 'ai-response');
+                    await sleep(800);
+                    await phase3_celebration();
+                }
+            });
+        }
+
+        async function phase3_celebration() {
+            state.phase = 3;
+
+            await typeText('');
+            await typeText('='.repeat(50), 'info');
+            await typeText('[ PHASE 3: MISSION COMPLETE ]', 'ai-response');
+            await typeText('='.repeat(50), 'info');
+            await typeText('');
+
+            document.body.classList.add('celebration-mode');
+
+            // Start fireworks
+            fireworksActive = true;
+            animateFireworks();
+
+            await sleep(500);
+
+            // Display ASCII art
+            for (let line of trophyAscii.split('\n')) {
+                await typeText(line, 'ascii-art');
+            }
+
+            await typeText('');
+            await typeText(`CONGRATULATIONS, ${state.playerName.toUpperCase()}!`, 'success');
+            await typeText('');
+
+            // Dynamic celebration messages
+            const celebrations = [
+                `You've taken your first step into AI-assisted coding!`,
+                `Your ${state.playerInterest.toLowerCase()} skills just leveled up!`,
+                `The future of coding awaits you!`,
+                `You're now officially an AI coding explorer!`,
+                `Binary wizardry + AI = Unstoppable!`
+            ];
+
+            const randomCelebration = celebrations[Math.floor(Math.random() * celebrations.length)];
+            await typeText(randomCelebration, 'ai-response');
+            await typeText('');
+
+            for (let line of fireworksAscii.split('\n')) {
+                await typeText(line, 'ascii-art');
+            }
+
+            await sleep(1000);
+
+            await typeText('');
+            await typeText('='.repeat(50), 'info');
+            await typeText('');
+            await typeText('Here\'s the truth about AI coding:', 'prompt-line');
+            await typeText('');
+            await typeText('It\'s not about replacing your skills -', 'info');
+            await typeText('it\'s about AMPLIFYING them.', 'success');
+            await typeText('');
+            await typeText('Your knowledge of memory addresses, assembly,', 'info');
+            await typeText('and debugging? That\'s your SUPERPOWER.', 'success');
+            await typeText('');
+            await typeText('AI just helps you move faster and learn more.', 'info');
+            await typeText('');
+
+            for (let line of rocketAscii.split('\n')) {
+                await typeText(line, 'ascii-art');
+            }
+
+            await typeText('');
+            await typeText('When you\'re ready, the resources below will', 'prompt-line');
+            await typeText('help you start your AI coding journey for real.', 'prompt-line');
+            await typeText('');
+            await typeText('No pressure. No rush. Just possibilities.', 'success');
+            await typeText('');
+            await typeText('='.repeat(50), 'info');
+
+            // Show resources
+            resources.classList.remove('hidden');
+
+            // Enable settings
+            state.completedGame = true;
+            localStorage.setItem('gameCompleted', 'true');
+            settingsBtn.disabled = false;
+
+            await typeText('');
+            await typeText('[ SETTINGS UNLOCKED! Customize and replay anytime! ]', 'success');
+
+            // Hide input
+            inputArea.classList.add('hidden');
+
+            // Stop fireworks after 10 seconds
+            setTimeout(() => {
+                fireworksActive = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 15000);
+        }
+
+        // Input handling
+        userInput.addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter') {
+                const value = userInput.value.trim();
+                userInput.value = '';
+
+                if (!value) return;
+
+                addLine(`> ${value}`, 'prompt-line');
+
+                if (state.phase === 1) {
+                    await phase1_getName(value);
+                }
+            }
+        });
+
+        // Settings panel
+        settingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('open');
+            overlay.classList.add('show');
+        });
+
+        closeSettings.addEventListener('click', () => {
+            settingsPanel.classList.remove('open');
+            overlay.classList.remove('show');
+        });
+
+        overlay.addEventListener('click', () => {
+            settingsPanel.classList.remove('open');
+            overlay.classList.remove('show');
+        });
+
+        // Settings changes
+        document.getElementById('color-primary').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--primary-color', e.target.value);
+            document.documentElement.style.setProperty('--text-color', e.target.value);
+        });
+
+        document.getElementById('color-secondary').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--secondary-color', e.target.value);
+        });
+
+        document.getElementById('color-accent').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--accent-color', e.target.value);
+        });
+
+        document.getElementById('color-bg').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--bg-color', e.target.value);
+        });
+
+        document.getElementById('typing-speed').addEventListener('input', (e) => {
+            state.typingSpeed = 110 - e.target.value;
+        });
+
+        document.getElementById('scanlines-toggle').addEventListener('change', (e) => {
+            document.querySelector('.scanlines').style.display = e.target.value === 'on' ? 'block' : 'none';
+        });
+
+        document.getElementById('fireworks-intensity').addEventListener('input', (e) => {
+            state.fireworksIntensity = parseInt(e.target.value);
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            settingsPanel.classList.remove('open');
+            overlay.classList.remove('show');
+            output.innerHTML = '';
+            resources.classList.add('hidden');
+            inputArea.classList.remove('hidden');
+            choiceButtons.classList.add('hidden');
+            document.body.classList.remove('celebration-mode');
+            fireworksActive = false;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            state.phase = 0;
+            state.playerName = '';
+            state.playerInterest = '';
+            startGame();
+        });
+
+        // Window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Start the game
+        startGame();
+    </script>
+</body>
+</html>
